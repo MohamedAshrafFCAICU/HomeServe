@@ -1,0 +1,255 @@
+version: '3.8'
+
+services:
+  # =============================================
+  # DATABASES
+  # =============================================
+
+  identity-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: homeserv-identity-db
+    environment:
+      SA_PASSWORD: "YourStrong!Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - identity-db-data:/var/opt/mssql
+    networks:
+      - homeserv-net
+
+  offer-db:
+    image: postgres:16-alpine
+    container_name: homeserv-offer-db
+    environment:
+      POSTGRES_DB: offer_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5433:5432"
+    volumes:
+      - offer-db-data:/var/lib/postgresql/data
+    networks:
+      - homeserv-net
+
+  wallet-db:
+    image: postgres:16-alpine
+    container_name: homeserv-wallet-db
+    environment:
+      POSTGRES_DB: wallet_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5434:5432"
+    volumes:
+      - wallet-db-data:/var/lib/postgresql/data
+    networks:
+      - homeserv-net
+
+  notification-db:
+    image: postgres:16-alpine
+    container_name: homeserv-notification-db
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5435:5432"
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    networks:
+      - homeserv-net
+
+  booking-db:
+    image: mysql:8.0
+    container_name: homeserv-booking-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: booking_db
+      MYSQL_USER: booking_user
+      MYSQL_PASSWORD: booking123
+    ports:
+      - "3307:3306"
+    volumes:
+      - booking-db-data:/var/lib/mysql
+    networks:
+      - homeserv-net
+
+  # =============================================
+  # MESSAGE BROKER
+  # =============================================
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: homeserv-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - homeserv-net
+
+  # =============================================
+  # MICROSERVICES
+  # =============================================
+
+  identity-service:
+    build:
+      context: ./HomeServ.IdentityService
+      dockerfile: HomeServ.IdentityService.APIs/Dockerfile
+    container_name: homeserv-identity-service
+    ports:
+      - "5164:8081"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8081
+      - ConnectionStrings__IdentityDb=Server=identity-db;Database=HomeServ_IdentityDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=true;
+      - JwtSettings__SecretKey=YourSuperSecretKeyThatIsAtLeast32CharactersLong!@#2026
+      - JwtSettings__Issuer=HomeServ.IdentityService
+      - JwtSettings__Audience=HomeServ.Microservices
+      - JwtSettings__AccessTokenExpirationInMinutes=30
+      - JwtSettings__RefreshTokenExpirationInDays=7
+    depends_on:
+      - identity-db
+    networks:
+      - homeserv-net
+
+  offer-service:
+    build:
+      context: ./OfferService
+      dockerfile: Dockerfile
+    container_name: homeserv-offer-service
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://offer-db:5432/offer_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres123
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - APP_JWT_SECRET=YourSuperSecretKeyThatIsAtLeast32CharactersLong!@#2026
+      - APP_JWT_ISSUER=HomeServ.IdentityService
+      - APP_JWT_AUDIENCE=HomeServ.Microservices
+    depends_on:
+      - offer-db
+      - rabbitmq
+    networks:
+      - homeserv-net
+
+  wallet-service:
+    build:
+      context: ./WalletService
+      dockerfile: Dockerfile
+    container_name: homeserv-wallet-service
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://wallet-db:5432/wallet_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres123
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - APP_JWT_SECRET=YourSuperSecretKeyThatIsAtLeast32CharactersLong!@#2026
+      - APP_JWT_ISSUER=HomeServ.IdentityService
+      - APP_JWT_AUDIENCE=HomeServ.Microservices
+    depends_on:
+      - wallet-db
+      - rabbitmq
+    networks:
+      - homeserv-net
+
+  notification-service:
+    build:
+      context: ./NotificationService
+      dockerfile: Dockerfile
+    container_name: homeserv-notification-service
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://notification-db:5432/notification_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres123
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - APP_JWT_SECRET=YourSuperSecretKeyThatIsAtLeast32CharactersLong!@#2026
+      - APP_JWT_ISSUER=HomeServ.IdentityService
+      - APP_JWT_AUDIENCE=HomeServ.Microservices
+    depends_on:
+      - notification-db
+      - rabbitmq
+    networks:
+      - homeserv-net
+
+  booking-service:
+    build:
+      context: ./BookingService
+      dockerfile: Dockerfile
+    container_name: homeserv-booking-service
+    ports:
+      - "8080:8080"
+      - "9990:9990"
+    environment:
+      - DB_HOST=booking-db
+      - DB_PORT=3306
+      - DB_NAME=booking_db
+      - DB_USER=booking_user
+      - DB_PASSWORD=booking123
+      - RABBITMQ_HOST=rabbitmq
+      - JWT_SECRET=YourSuperSecretKeyThatIsAtLeast32CharactersLong!@#2026
+      - JWT_ISSUER=HomeServ.IdentityService
+      - JWT_AUDIENCE=HomeServ.Microservices
+      - SERVICE_IDENTITY_URL=http://identity-service:8081
+      - SERVICE_OFFER_URL=http://offer-service:8082
+      - SERVICE_WALLET_URL=http://wallet-service:8081
+      - SERVICE_NOTIFICATION_URL=http://notification-service:8083
+    depends_on:
+      - booking-db
+      - rabbitmq
+      - identity-service
+      - offer-service
+      - wallet-service
+      - notification-service
+    networks:
+      - homeserv-net
+
+  api-gateway:
+    build:
+      context: ./ApiGateway
+      dockerfile: Dockerfile
+    container_name: homeserv-api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - JWT_SECRET=YourSuperSecretKeyThatIsAtLeast32CharactersLong!@#2026
+      - JWT_ISSUER=HomeServ.IdentityService
+      - JWT_AUDIENCE=HomeServ.Microservices
+      # Override route URIs to use Docker service names
+      - SPRING_CLOUD_GATEWAY_ROUTES_0_URI=http://identity-service:8081
+      - SPRING_CLOUD_GATEWAY_ROUTES_1_URI=http://offer-service:8082
+      - SPRING_CLOUD_GATEWAY_ROUTES_2_URI=http://wallet-service:8081
+      - SPRING_CLOUD_GATEWAY_ROUTES_3_URI=http://notification-service:8083
+      - SPRING_CLOUD_GATEWAY_ROUTES_4_URI=http://booking-service:8080
+    depends_on:
+      - identity-service
+      - offer-service
+      - wallet-service
+      - notification-service
+      - booking-service
+    networks:
+      - homeserv-net
+
+# =============================================
+# VOLUMES
+# =============================================
+volumes:
+  identity-db-data:
+  offer-db-data:
+  wallet-db-data:
+  notification-db-data:
+  booking-db-data:
+
+# =============================================
+# NETWORKS
+# =============================================
+networks:
+  homeserv-net:
+    driver: bridge
