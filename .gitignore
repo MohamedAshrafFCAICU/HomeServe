@@ -1,0 +1,56 @@
+# =============================================
+# HomeServ - Comprehensive .gitignore
+# =============================================
+
+# ----- .NET / C# -----
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.csproj.user
+*.dbmdl
+*.jfm
+packages/
+project.lock.json
+
+# ----- Java / Maven -----
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# ----- IntelliJ IDEA -----
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# ----- VS Code -----
+.vscode/
+*.code-workspace
+
+# ----- Docker -----
+docker-compose.override.yml
+
+# ----- OS Files -----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ----- Misc -----
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+*.orig
