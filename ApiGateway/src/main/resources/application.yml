@@ -73,9 +73,9 @@ spring:
         - id: booking-service
           uri: http://localhost:8080
           predicates:
-            - Path=/api/bookings/**
+            - Path=/api/bookings,/api/bookings/**
           filters:
-            - RewritePath=/api/bookings/(?<segment>.*), /BookingService/api/bookings/${segment}
+            - RewritePath=/api/bookings(?<segment>/?.*), /BookingService/api/bookings${segment}
 
 # =========================================
 # Logging

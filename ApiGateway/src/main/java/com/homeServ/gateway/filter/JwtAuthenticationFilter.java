@@ -78,7 +78,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
             String professionType = claims.get("professionType",String.class);
 
-            String role           = extractRole(claims.get("role"));
+            String role           = extractRole(
+                    claims.get("http://schemas.microsoft.com/ws/2008/06/identity/claims/role") != null
+                            ? claims.get("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
+                            : claims.get("role"));
 
             ServerWebExchange mutatedExchange = exchange.mutate()
                     .request(r -> r

@@ -1,6 +1,7 @@
 package homeserv.com.bookingservice.security;
 
 import jakarta.annotation.Priority;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
@@ -20,6 +21,9 @@ public class AuthorizationFilter implements ContainerRequestFilter {
             Logger.getLogger(AuthorizationFilter.class.getName());
 
     public static final String SECURITY_CONTEXT_PROPERTY = "securityContext";
+
+    @Inject
+    private SecurityContextHolder securityContextHolder;
 
     @Override
     public void filter(ContainerRequestContext requestContext) throws IOException {
@@ -48,6 +52,7 @@ public class AuthorizationFilter implements ContainerRequestFilter {
         }
 
         requestContext.setProperty(SECURITY_CONTEXT_PROPERTY, security);
+        securityContextHolder.setSecurityContext(security);
 
         log.fine("Request authorized → " + security);
     }
@@ -62,4 +67,4 @@ public class AuthorizationFilter implements ContainerRequestFilter {
                 }
                 """.formatted(code, message, LocalDateTime.now());
     }
-}
+}

@@ -41,6 +41,25 @@ public class SecurityContext {
         );
     }
 
+    public static SecurityContext Instance(
+            String userId,
+            String email,
+            String displayName,
+            String role,
+            String userType,
+            String professionType
+    ) {
+        return new SecurityContext(
+                userId,
+                email,
+                displayName,
+                role,
+                userType,
+                professionType
+        );
+    }
+
+
     public String getUserId()          { return userId; }
     public String getEmail()           { return email; }
     public String getDisplayName()     { return displayName; }
