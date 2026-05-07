@@ -8,6 +8,8 @@
     <persistence-unit name="BookingPU" transaction-type="JTA">
         <jta-data-source>java:jboss/datasources/BookingDS</jta-data-source>
 
+        <class>homeserv.com.bookingservice.entities.Booking</class>
+        <class>homeserv.com.bookingservice.entities.ServiceRequest</class>
 
         <properties>
             <property name="hibernate.dialect" value="org.hibernate.dialect.MySQLDialect"/>
