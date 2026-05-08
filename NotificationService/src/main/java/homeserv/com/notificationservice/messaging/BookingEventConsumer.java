@@ -85,18 +85,22 @@ public class BookingEventConsumer {
     }
 
     /**
-     * Payment failed — notify admin only.
+     * Payment failed — notify admin (recipientId set by BookingService producer).
      */
-    private static final String ADMIN_USER_ID = "aa932832-1f2f-4768-a44c-5e82ae5f7f44";
-
     @RabbitListener(queues = "payment.failed.queue")
     public void onPaymentFailed(BookingEventMessage event) {
-        log.info("Received PaymentFailed event: bookingId={}, customerId={}",
-                event.getBookingId(), event.getCustomerId());
+        log.info("Received PaymentFailed event: bookingId={}, recipientId={}",
+                event.getBookingId(), event.getRecipientId());
 
         try {
+            String recipientId = event.getRecipientId();
+            if (recipientId == null || recipientId.isBlank()) {
+                log.warn("No recipientId in PaymentFailed event for bookingId={}. Skipping.", event.getBookingId());
+                return;
+            }
+
             notificationService.createNotification(
-                    ADMIN_USER_ID,
+                    recipientId,
                     "Payment Failed",
                     "Payment failed for booking #" + event.getBookingId()
                             + " (Customer: " + event.getCustomerName() + ")."
@@ -105,7 +109,8 @@ public class BookingEventConsumer {
                     event.getBookingId()
             );
 
-            log.info("Admin notification created for payment failure: bookingId={}", event.getBookingId());
+            log.info("Admin notification created for payment failure: bookingId={}, adminId={}",
+                    event.getBookingId(), recipientId);
         } catch (Exception e) {
             log.error("Failed to process PaymentFailed event: bookingId={}", event.getBookingId(), e);
         }

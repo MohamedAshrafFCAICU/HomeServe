@@ -6,5 +6,6 @@ namespace HomeServ.IdentityService.BLL.Interfaces
     {
         Task<IEnumerable<UserDto>> GetAllUsersAsync();
         Task<UserDto?> GetUserByIdAsync(string userId);
+        Task<IEnumerable<string>> GetAllAdminIdsAsync();
     }
 }

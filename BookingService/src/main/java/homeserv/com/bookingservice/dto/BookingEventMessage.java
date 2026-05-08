@@ -20,6 +20,7 @@ public class BookingEventMessage {
     private String eventType;       // "booking.confirmed", "booking.rejected", "PaymentFailed"
     private String message;         // human-readable description
     private LocalDateTime timestamp;
+    private String recipientId;     // target user ID for the notification
 
     public BookingEventMessage() {
         this.timestamp = LocalDateTime.now();
@@ -65,6 +66,9 @@ public class BookingEventMessage {
     public LocalDateTime getTimestamp()                         { return timestamp; }
     public void setTimestamp(LocalDateTime timestamp)           { this.timestamp = timestamp; }
 
+    public String getRecipientId()                              { return recipientId; }
+    public void setRecipientId(String recipientId)             { this.recipientId = recipientId; }
+
     @Override
     public String toString() {
         return "BookingEventMessage{" +
@@ -78,6 +82,7 @@ public class BookingEventMessage {
                 ", eventType='" + eventType + '\'' +
                 ", message='" + message + '\'' +
                 ", timestamp=" + timestamp +
+                ", recipientId='" + recipientId + '\'' +
                 '}';
     }
 }

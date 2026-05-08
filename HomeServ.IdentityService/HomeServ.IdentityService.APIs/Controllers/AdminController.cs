@@ -33,5 +33,14 @@ namespace HomeServ.IdentityService.APIs.Controllers
 
             return Ok(user);
         }
+
+    
+        [AllowAnonymous]
+        [HttpGet("admin-ids")]
+        public async Task<IActionResult> GetAllAdminIds()
+        {
+            var adminIds = await _userService.GetAllAdminIdsAsync();
+            return Ok(adminIds);
+        }
     }
 }
