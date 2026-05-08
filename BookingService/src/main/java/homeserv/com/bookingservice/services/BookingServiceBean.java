@@ -29,7 +29,7 @@ public class BookingServiceBean implements IBookingService {
     @EJB
     private IBookingRepository bookingRepository;
 
-    @EJB(beanName = "OfferClient")
+    @EJB(beanName = "OfferClientMocked")
     private IOfferClient offerClient;
 
     @EJB(beanName = "WalletClient")

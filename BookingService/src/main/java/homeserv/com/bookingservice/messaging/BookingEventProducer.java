@@ -53,6 +53,13 @@ public class BookingEventProducer
         publish(appProperties.getPaymentExchange(), appProperties.getRoutingPaymentFailed(), message);
     }
 
+    public void publishServiceRequestMatched(BookingEventMessage message)
+    {
+        message.setEventType("service.request.matched");
+        message.setStatus("MATCHED");
+        publish(appProperties.getBookingExchange(), "service.request.matched", message);
+    }
+
     private void publish(String exchange, String routingKey, BookingEventMessage message) {
         try
         {

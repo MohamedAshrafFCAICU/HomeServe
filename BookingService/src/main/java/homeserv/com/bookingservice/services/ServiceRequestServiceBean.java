@@ -35,7 +35,7 @@ public class ServiceRequestServiceBean implements IServiceRequestService {
     @EJB
     private IBookingRepository bookingRepository;
 
-    @EJB(beanName = "OfferClient")
+    @EJB(beanName = "OfferClientMocked")
     private IOfferClient offerClient;
 
     @EJB(beanName = "WalletClient")
@@ -83,7 +83,7 @@ public class ServiceRequestServiceBean implements IServiceRequestService {
                 notifyMsg.setTimestamp(LocalDateTime.now());
                 notifyMsg.setEventType("service.request.matched");
                 notifyMsg.setStatus("MATCHED");
-                eventProducer.publishBookingConfirmed(notifyMsg);
+                eventProducer.publishServiceRequestMatched(notifyMsg);
             }
             else
             {

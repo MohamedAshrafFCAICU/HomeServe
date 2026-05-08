@@ -11,8 +11,10 @@ import homeserv.com.bookingservice.exceptions.InternalServerException;
 import homeserv.com.bookingservice.exceptions.NotFoundException;
 
 import homeserv.com.bookingservice.servicesContract.IWalletClient;
+import homeserv.com.bookingservice.security.SecurityContextHolder;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import jakarta.inject.Inject;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -37,6 +39,9 @@ public class WalletClient implements IWalletClient {
     private final ObjectMapper mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule());
 
+    @Inject
+    private SecurityContextHolder securityContextHolder;
+
     /**
      * Get current wallet balance for a user.
      */
@@ -49,6 +54,7 @@ public class WalletClient implements IWalletClient {
                     .uri(URI.create(url))
                     .GET()
                     .header("Content-Type", "application/json")
+                    .header("Authorization", getAuthToken())
                     .timeout(Duration.ofSeconds(10))
                     .build();
 
@@ -87,6 +93,7 @@ public class WalletClient implements IWalletClient {
                     .uri(URI.create(url))
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .header("Content-Type", "application/json")
+                    .header("Authorization", getAuthToken())
                     .timeout(Duration.ofSeconds(10))
                     .build();
 
@@ -131,6 +138,7 @@ public class WalletClient implements IWalletClient {
                     .uri(URI.create(url))
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .header("Content-Type", "application/json")
+                    .header("Authorization", getAuthToken())
                     .timeout(Duration.ofSeconds(10))
                     .build();
 
@@ -149,5 +157,18 @@ public class WalletClient implements IWalletClient {
             log.severe("Wallet refund exception for userId=" + userId + ": " + e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Retrieve the Authorization header from the current request's SecurityContext
+     * so it can be forwarded to downstream services.
+     */
+    private String getAuthToken() {
+        if (securityContextHolder != null
+                && securityContextHolder.getSecurityContext() != null
+                && securityContextHolder.getSecurityContext().getAuthToken() != null) {
+            return securityContextHolder.getSecurityContext().getAuthToken();
+        }
+        return "";
     }
 }

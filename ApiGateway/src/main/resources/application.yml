@@ -58,16 +58,12 @@ spring:
           uri: http://localhost:8081
           predicates:
             - Path=/api/wallet/**
-          filters:
-            - StripPrefix=1
 
         # ---------- 4) NOTIFICATION SERVICE (Spring :8083) ----------
         - id: notification-service
           uri: http://localhost:8083
           predicates:
             - Path=/api/notifications/**
-          filters:
-            - StripPrefix=1
 
         # ---------- 5) BOOKING SERVICE (JBoss :8080) ----------
         - id: booking-service

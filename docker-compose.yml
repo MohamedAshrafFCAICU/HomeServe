@@ -215,7 +215,7 @@ services:
       - JWT_AUDIENCE=HomeServ.Microservices
       - SERVICE_IDENTITY_URL=http://identity-service:5164
       - SERVICE_OFFER_URL=http://offer-service:8082
-      - SERVICE_WALLET_URL=http://wallet-service:8081
+      - SERVICE_WALLET_URL=http://wallet-service:8081/api
       - SERVICE_NOTIFICATION_URL=http://notification-service:8083
     depends_on:
       - booking-db

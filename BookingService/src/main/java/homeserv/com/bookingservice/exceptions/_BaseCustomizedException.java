@@ -1,5 +1,8 @@
 package homeserv.com.bookingservice.exceptions;
 
+import jakarta.ejb.ApplicationException;
+
+@ApplicationException(rollback = false)
 public class _BaseCustomizedException extends RuntimeException
 {
     private final String description;

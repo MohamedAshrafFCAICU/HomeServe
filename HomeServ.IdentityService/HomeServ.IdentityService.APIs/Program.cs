@@ -16,6 +16,13 @@ namespace HomeServ.IdentityService.APIs
 
             builder.Services.AddIdentityServices(builder.Configuration);
 
+            builder.Services.AddHttpClient("WalletService", client =>
+            {
+                client.BaseAddress = new Uri(
+                    builder.Configuration["Services:WalletService:BaseUrl"]!
+                );
+            });
+
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(options =>
             {
