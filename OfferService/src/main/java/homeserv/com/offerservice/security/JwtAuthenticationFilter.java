@@ -13,6 +13,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Map;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -36,9 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String userId = claims.getSubject();
 
-                // Extract roles from the token (ASP.NET Identity uses the full ClaimTypes URI)
-                @SuppressWarnings("unchecked")
-                List<String> roles = claims.get("http://schemas.microsoft.com/ws/2008/06/identity/claims/role", List.class);
+                List<String> roles = extractRoles(claims.get("http://schemas.microsoft.com/ws/2008/06/identity/claims/role"));
 
                 List<SimpleGrantedAuthority> authorities = (roles != null)
                         ? roles.stream().map(r -> new SimpleGrantedAuthority("ROLE_" + r)).collect(Collectors.toList())
@@ -46,6 +46,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(userId, null, authorities);
+                authentication.setDetails(Map.of(
+                        "displayName", nullSafe(claims.get("displayName", String.class)),
+                        "userType", nullSafe(claims.get("userType", String.class)),
+                        "professionType", nullSafe(claims.get("professionType", String.class))
+                ));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
@@ -56,5 +61,28 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private List<String> extractRoles(Object rawRoles) {
+        if (rawRoles == null) {
+            return List.of();
+        }
+        if (rawRoles instanceof String role) {
+            return List.of(role);
+        }
+        if (rawRoles instanceof List<?> list) {
+            List<String> roles = new ArrayList<>();
+            for (Object item : list) {
+                if (item != null) {
+                    roles.add(item.toString());
+                }
+            }
+            return roles;
+        }
+        return List.of(rawRoles.toString());
+    }
+
+    private String nullSafe(String value) {
+        return value == null ? "" : value;
     }
 }
