@@ -77,8 +77,13 @@ public class RabbitMQConnectionManager {
         channel.queueDeclare(paymentFailedQueue, true, false, false, null);
         channel.queueBind(paymentFailedQueue, paymentExchange, appProperties.getRoutingPaymentFailed());
 
+        // Service request match queue
+        String matchQueue = "service.request.match.queue";
+        channel.queueDeclare(matchQueue, true, false, false, null);
+        channel.queueBind(matchQueue, bookingExchange, "service.request.matched");
+
         log.info("RabbitMQ topology declared: exchanges=[" + bookingExchange + ", " + paymentExchange
-                + "], queues=[" + confirmQueue + ", " + rejectQueue + ", " + paymentFailedQueue + "]");
+                + "], queues=[" + confirmQueue + ", " + rejectQueue + ", " + paymentFailedQueue + ", " + matchQueue + "]");
     }
 
 
