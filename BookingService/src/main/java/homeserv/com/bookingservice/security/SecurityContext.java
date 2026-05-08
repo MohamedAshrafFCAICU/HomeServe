@@ -18,16 +18,19 @@ public class SecurityContext {
     private final String role;
     private final String userType;
     private final String professionType;
+    private final String authToken;
 
 
     private SecurityContext(String userId, String email, String displayName,
-                            String role, String userType, String professionType) {
+                            String role, String userType, String professionType,
+                            String authToken) {
         this.userId         = userId;
         this.email          = email;
         this.displayName    = displayName;
         this.role           = role;
         this.userType       = userType;
         this.professionType = professionType;
+        this.authToken      = authToken;
     }
 
     public static SecurityContext from(ContainerRequestContext ctx) {
@@ -37,7 +40,8 @@ public class SecurityContext {
                 ctx.getHeaderString(HEADER_USER_DISPLAYNAME),
                 ctx.getHeaderString(HEADER_USER_ROLE),
                 ctx.getHeaderString(HEADER_USER_TYPE),
-                ctx.getHeaderString(HEADER_USER_PROFESSION)
+                ctx.getHeaderString(HEADER_USER_PROFESSION),
+                ctx.getHeaderString("Authorization")
         );
     }
 
@@ -55,7 +59,8 @@ public class SecurityContext {
                 displayName,
                 role,
                 userType,
-                professionType
+                professionType,
+                null
         );
     }
 
@@ -66,6 +71,7 @@ public class SecurityContext {
     public String getRole()            { return role; }
     public String getUserType()        { return userType; }
     public String getProfessionType()  { return professionType; }
+    public String getAuthToken()       { return authToken; }
 
 
     public boolean isCustomer() {
