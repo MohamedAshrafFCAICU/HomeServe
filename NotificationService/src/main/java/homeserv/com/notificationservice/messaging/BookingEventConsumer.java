@@ -85,8 +85,10 @@ public class BookingEventConsumer {
     }
 
     /**
-     * Payment failed — notify customer.
+     * Payment failed — notify admin only.
      */
+    private static final String ADMIN_USER_ID = "aa932832-1f2f-4768-a44c-5e82ae5f7f44";
+
     @RabbitListener(queues = "payment.failed.queue")
     public void onPaymentFailed(BookingEventMessage event) {
         log.info("Received PaymentFailed event: bookingId={}, customerId={}",
@@ -94,15 +96,16 @@ public class BookingEventConsumer {
 
         try {
             notificationService.createNotification(
-                    event.getCustomerId(),
+                    ADMIN_USER_ID,
                     "Payment Failed",
                     "Payment failed for booking #" + event.getBookingId()
-                            + ". Insufficient wallet balance. Please top-up your wallet and try again.",
+                            + " (Customer: " + event.getCustomerName() + ")."
+                            + " Insufficient wallet balance.",
                     "PaymentFailed",
                     event.getBookingId()
             );
 
-            log.info("Notification created for payment failure: bookingId={}", event.getBookingId());
+            log.info("Admin notification created for payment failure: bookingId={}", event.getBookingId());
         } catch (Exception e) {
             log.error("Failed to process PaymentFailed event: bookingId={}", event.getBookingId(), e);
         }
