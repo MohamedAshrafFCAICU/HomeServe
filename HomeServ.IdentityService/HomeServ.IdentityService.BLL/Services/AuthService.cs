@@ -1,4 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -8,6 +10,7 @@ using HomeServ.IdentityService.BLL.Settings;
 using HomeServ.IdentityService.DAL.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,11 +20,15 @@ namespace HomeServ.IdentityService.BLL.Services
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly JwtSettings _jwtSettings;
+        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IConfiguration _configuration;
 
-        public AuthService(UserManager<ApplicationUser> userManager, IOptions<JwtSettings> jwtSettings)
+        public AuthService(UserManager<ApplicationUser> userManager, IOptions<JwtSettings> jwtSettings, IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _userManager = userManager;
             _jwtSettings = jwtSettings.Value;
+            _httpClientFactory = httpClientFactory;
+            this._configuration = configuration;
         }
 
         #region Register
@@ -78,6 +85,33 @@ namespace HomeServ.IdentityService.BLL.Services
 
             var jwtToken = await GenerateJwtTokenAsync(user);
             var refreshToken = GenerateRefreshToken();
+
+            var tokenString = new JwtSecurityTokenHandler().WriteToken(jwtToken);
+
+            var client = _httpClientFactory.CreateClient("WalletService");
+
+            client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", tokenString);
+
+            var walletRequest = new CreateWalletRequestDto
+            {
+                UserId = user.Id,
+                InitialBalance = model.InitialBalance ?? 0
+            };
+
+            var endpoint = _configuration["Services:WalletService:CreateWalletEndpoint"];
+
+            var walletResponse = await client.PostAsJsonAsync(endpoint, walletRequest);
+
+            if (!walletResponse.IsSuccessStatusCode)
+            {
+                var walletError = await walletResponse.Content.ReadAsStringAsync();
+
+                await _userManager.DeleteAsync(user);
+
+                response.Message = $"Wallet creation failed: {walletError}";
+                return response;
+            }
 
             user.RefreshTokens.Add(refreshToken);
             await _userManager.UpdateAsync(user);
