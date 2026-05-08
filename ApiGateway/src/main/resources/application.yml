@@ -58,8 +58,6 @@ spring:
           uri: http://localhost:8081
           predicates:
             - Path=/api/wallet/**
-          filters:
-            - StripPrefix=1
 
         # ---------- 4) NOTIFICATION SERVICE (Spring :8083) ----------
         - id: notification-service

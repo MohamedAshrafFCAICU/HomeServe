@@ -38,7 +38,7 @@ public class ServiceRequestServiceBean implements IServiceRequestService {
     @EJB(beanName = "OfferClientMocked")
     private IOfferClient offerClient;
 
-    @EJB(beanName = "WalletClientMocked")
+    @EJB(beanName = "WalletClient")
     private IWalletClient walletClient;
 
     @EJB
