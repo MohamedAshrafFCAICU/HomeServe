@@ -6,11 +6,13 @@ import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.AMQP;
 import homeserv.com.bookingservice.config.AppProperties;
 import homeserv.com.bookingservice.dto.BookingEventMessage;
+import homeserv.com.bookingservice.services.IdentityClient;
 
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -26,6 +28,9 @@ public class BookingEventProducer
 
     @EJB
     private AppProperties appProperties;
+
+    @EJB
+    private IdentityClient identityClient;
 
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
@@ -50,7 +55,22 @@ public class BookingEventProducer
     {
         message.setEventType(appProperties.getRoutingPaymentFailed());
         message.setStatus("PAYMENT_FAILED");
-        publish(appProperties.getPaymentExchange(), appProperties.getRoutingPaymentFailed(), message);
+
+        List<String> adminIds = identityClient.getAllAdminIds();
+
+        if (adminIds.isEmpty())
+        {
+            log.warning("No admin IDs found from Identity Service. Publishing payment-failed event without recipientId.");
+            publish(appProperties.getPaymentExchange(), appProperties.getRoutingPaymentFailed(), message);
+            return;
+        }
+
+        for (String adminId : adminIds)
+        {
+            message.setRecipientId(adminId);
+            publish(appProperties.getPaymentExchange(), appProperties.getRoutingPaymentFailed(), message);
+            log.info("Published payment-failed event for admin: " + adminId);
+        }
     }
 
     public void publishServiceRequestMatched(BookingEventMessage message)

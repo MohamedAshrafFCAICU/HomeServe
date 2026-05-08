@@ -31,4 +31,5 @@ public class BookingEventMessage {
     private String eventType;
     private String message;
     private LocalDateTime timestamp;
+    private String recipientId;
 }

@@ -60,5 +60,11 @@ namespace HomeServ.IdentityService.BLL.Services
                 Roles = roles.ToList()
             };
         }
+
+        public async Task<IEnumerable<string>> GetAllAdminIdsAsync()
+        {
+            var adminUsers = await _userManager.GetUsersInRoleAsync("Admin");
+            return adminUsers.Select(u => u.Id);
+        }
     }
 }
